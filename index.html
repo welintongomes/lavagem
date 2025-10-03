@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Serviços</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .card-info {
+            color: #666;
+            margin: 8px 0;
+            font-size: 0.95em;
+        }
+
+        .produto-item, .servico-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .produto-item input, .servico-item input {
+            width: 100px;
+            margin-bottom: 0;
+        }
+
+        .produto-item select, .servico-item select {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .produtos-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>Sistema de Controle de Serviços</h1>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="exportarDados()" style="background: #4CAF50;">📥 Exportar Dados</button>
+                <button class="btn" onclick="importarDados()" style="background: #FF9800;">📤 Importar Dados</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('produtos')">Produtos</button>
+            <button class="tab" onclick="showTab('servicos')">Serviços</button>
+            <button class="tab" onclick="showTab('atendimentos')">Atendimentos</button>
+        </div>
+
+        <div id="produtos" class="tab-content active">
+            <div class="section">
+                <h2>Cadastrar Produto</h2>
+                <input type="text" id="produto-nome" placeholder="Nome do Produto">
+                <input type="number" id="produto-preco" placeholder="Preço" step="0.01">
+                <button class="btn" onclick="adicionarProduto()">Adicionar Produto</button>
+            </div>
+
+            <div class="section">
+                <h2>Produtos Cadastrados</h2>
+                <div id="lista-produtos"></div>
+            </div>
+        </div>
+
+        <div id="servicos" class="tab-content">
+            <div class="section">
+                <h2>Criar Serviço</h2>
+                <input type="text" id="servico-nome" placeholder="Nome do Serviço">
+                
+                <div style="margin: 15px 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <strong>Produtos do Serviço:</strong>
+                        <button class="btn" onclick="adicionarProdutoServico()">+ Adicionar Produto</button>
+                    </div>
+                    <div id="produtos-servico"></div>
+                    <div id="custo-total-servico" style="margin-top: 10px; font-weight: bold; color: #667eea;">
+                        Custo Total: R$ 0,00
+                    </div>
+                </div>
+
+                <button class="btn" onclick="salvarServico()">Salvar Serviço</button>
+            </div>
+
+            <div class="section">
+                <h2>Serviços Cadastrados</h2>
+                <div id="lista-servicos"></div>
+            </div>
+        </div>
+
+        <div id="atendimentos" class="tab-content">
+            <div class="section">
+                <h2>Registrar Atendimento</h2>
+                <input type="text" id="cliente-nome" placeholder="Nome do Cliente">
+                
+                <div style="margin: 15px 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <strong>Serviços:</strong>
+                        <button class="btn" onclick="adicionarServicoAtendimento()">+ Adicionar Serviço</button>
+                    </div>
+                    <div id="servicos-atendimento"></div>
+                    <div id="custo-total-atendimento" style="margin-top: 10px; font-weight: bold; color: #2196F3;">
+                        Custo Total: R$ 0,00
+                    </div>
+                </div>
+
+                <input type="number" id="valor-cobrado" placeholder="Valor Cobrado" step="0.01">
+                <button class="btn" onclick="registrarAtendimento()">Registrar Atendimento</button>
+            </div>
+
+            <div class="section">
+                <h2>Histórico de Atendimentos</h2>
+                <div id="lista-atendimentos"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db;
+
+        // Inicializar IndexedDB
+        function initDB() {
+            const request = indexedDB.open('SistemaServicosDB', 1);
+
+            request.onerror = () => {
+                console.error('Erro ao abrir banco de dados');
+            };
+
+            request.onsuccess = (event) => {
+                db = event.target.result;
+                carregarDados();
+            };
+
+            request.onupgradeneeded = (event) => {
+                db = event.target.result;
+
+                if (!db.objectStoreNames.contains('produtos')) {
+                    db.createObjectStore('produtos', { keyPath: 'id', autoIncrement: true });
+                }
+                if (!db.objectStoreNames.contains('servicos')) {
+                    db.createObjectStore('servicos', { keyPath: 'id', autoIncrement: true });
+                }
+                if (!db.objectStoreNames.contains('atendimentos')) {
+                    db.createObjectStore('atendimentos', { keyPath: 'id', autoIncrement: true });
+                }
+            };
+        }
+
+        // Funções de Produtos
+        function adicionarProduto() {
+            const nome = document.getElementById('produto-nome').value;
+            const preco = parseFloat(document.getElementById('produto-preco').value);
+
+            if (!nome || !preco) {
+                alert('Preencha todos os campos!');
+                return;
+            }
+
+            const transaction = db.transaction(['produtos'], 'readwrite');
+            const store = transaction.objectStore('produtos');
+
+            store.add({ nome, preco });
+
+            transaction.oncomplete = () => {
+                document.getElementById('produto-nome').value = '';
+                document.getElementById('produto-preco').value = '';
+                carregarProdutos();
+            };
+        }
+
+        function carregarProdutos() {
+            const transaction = db.transaction(['produtos'], 'readonly');
+            const store = transaction.objectStore('produtos');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const produtos = request.result;
+                const lista = document.getElementById('lista-produtos');
+
+                if (produtos.length === 0) {
+                    lista.innerHTML = '<div class="empty-state">Nenhum produto cadastrado</div>';
+                    return;
+                }
+
+                lista.innerHTML = produtos.map(p => `
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">${p.nome}</div>
+                            <button class="btn btn-danger" onclick="excluirProduto(${p.id})">Excluir</button>
+                        </div>
+                        <div class="card-info">Preço: R$ ${p.preco.toFixed(2)}</div>
+                        <input type="number" step="0.01" value="${p.preco}" 
+                               onchange="atualizarPrecoProduto(${p.id}, this.value)"
+                               style="margin-top: 10px;">
+                    </div>
+                `).join('');
+
+                atualizarSelectProdutos();
+            };
+        }
+
+        function atualizarPrecoProduto(id, novoPreco) {
+            const transaction = db.transaction(['produtos'], 'readwrite');
+            const store = transaction.objectStore('produtos');
+            const request = store.get(id);
+
+            request.onsuccess = () => {
+                const produto = request.result;
+                produto.preco = parseFloat(novoPreco);
+                store.put(produto);
+                carregarProdutos();
+            };
+        }
+
+        function excluirProduto(id) {
+            if (!confirm('Deseja excluir este produto?')) return;
+
+            const transaction = db.transaction(['produtos'], 'readwrite');
+            const store = transaction.objectStore('produtos');
+            store.delete(id);
+
+            transaction.oncomplete = () => carregarProdutos();
+        }
+
+        // Funções de Serviços
+        function atualizarSelectProdutos() {
+            const transaction = db.transaction(['produtos'], 'readonly');
+            const store = transaction.objectStore('produtos');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                window.produtosDisponiveis = request.result;
+            };
+        }
+
+        function adicionarProdutoServico() {
+            const container = document.getElementById('produtos-servico');
+            const div = document.createElement('div');
+            div.className = 'produto-item';
+
+            const select = document.createElement('select');
+            select.style.flex = '1';
+            select.innerHTML = '<option value="">Selecione um produto</option>' +
+                window.produtosDisponiveis.map(p =>
+                    `<option value="${p.id}">${p.nome} - R$ ${p.preco.toFixed(2)}</option>`
+                ).join('');
+            select.onchange = calcularCustoServico;
+
+            const inputQtd = document.createElement('input');
+            inputQtd.type = 'number';
+            inputQtd.placeholder = 'Qtd';
+            inputQtd.min = '0';
+            inputQtd.step = '0.01';
+            inputQtd.value = '1';
+            inputQtd.onchange = calcularCustoServico;
+
+            const btnRemover = document.createElement('button');
+            btnRemover.textContent = 'Remover';
+            btnRemover.className = 'btn-danger';
+            btnRemover.onclick = () => {
+                div.remove();
+                calcularCustoServico();
+            };
+
+            div.appendChild(select);
+            div.appendChild(inputQtd);
+            div.appendChild(btnRemover);
+            container.appendChild(div);
+        }
+
+        function calcularCustoServico() {
+            const items = document.querySelectorAll('#produtos-servico .produto-item');
+            let total = 0;
+
+            items.forEach(item => {
+                const select = item.querySelector('select');
+                const qtd = parseFloat(item.querySelector('input').value) || 0;
+                const produtoId = parseInt(select.value);
+
+                if (produtoId) {
+                    const produto = window.produtosDisponiveis.find(p => p.id === produtoId);
+                    if (produto) {
+                        total += produto.preco * qtd;
+                    }
+                }
+            });
+
+            document.getElementById('custo-total-servico').textContent =
+                `Custo Total: R$ ${total.toFixed(2)}`;
+        }
+
+        function salvarServico() {
+            const nome = document.getElementById('servico-nome').value;
+            const items = document.querySelectorAll('#produtos-servico .produto-item');
+
+            if (!nome) {
+                alert('Digite o nome do serviço!');
+                return;
+            }
+
+            const produtos = [];
+            let custoTotal = 0;
+
+            items.forEach(item => {
+                const select = item.querySelector('select');
+                const qtd = parseFloat(item.querySelector('input').value) || 0;
+                const produtoId = parseInt(select.value);
+
+                if (produtoId && qtd > 0) {
+                    const produto = window.produtosDisponiveis.find(p => p.id === produtoId);
+                    if (produto) {
+                        produtos.push({
+                            produtoId: produto.id,
+                            nome: produto.nome,
+                            quantidade: qtd,
+                            preco: produto.preco
+                        });
+                        custoTotal += produto.preco * qtd;
+                    }
+                }
+            });
+
+            if (produtos.length === 0) {
+                alert('Adicione pelo menos um produto!');
+                return;
+            }
+
+            const transaction = db.transaction(['servicos'], 'readwrite');
+            const store = transaction.objectStore('servicos');
+
+            store.add({ nome, produtos, custoTotal });
+
+            transaction.oncomplete = () => {
+                document.getElementById('servico-nome').value = '';
+                document.getElementById('produtos-servico').innerHTML = '';
+                document.getElementById('custo-total-servico').textContent = 'Custo Total: R$ 0,00';
+                carregarServicos();
+            };
+        }
+
+        function carregarServicos() {
+            const transaction = db.transaction(['servicos'], 'readonly');
+            const store = transaction.objectStore('servicos');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const servicos = request.result;
+                const lista = document.getElementById('lista-servicos');
+                const select = document.getElementById('servico-selecionado');
+
+                if (servicos.length === 0) {
+                    lista.innerHTML = '<div class="empty-state">Nenhum serviço cadastrado</div>';
+                    select.innerHTML = '<option value="">Selecione um serviço</option>';
+                    return;
+                }
+
+                lista.innerHTML = servicos.map(s => `
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">${s.nome}</div>
+                            <button class="btn btn-danger" onclick="excluirServico(${s.id})">Excluir</button>
+                        </div>
+                        <div class="card-info"><strong>Custo Total: R$ ${s.custoTotal.toFixed(2)}</strong></div>
+                        <div class="produtos-list">
+                            ${s.produtos.map(p => `
+                                <div style="padding: 5px 0;">
+                                    • ${p.nome} - ${p.quantidade} unid. × R$ ${p.preco.toFixed(2)}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                select.innerHTML = '<option value="">Selecione um serviço</option>' +
+                    servicos.map(s =>
+                        `<option value="${s.id}">${s.nome} - Custo: R$ ${s.custoTotal.toFixed(2)}</option>`
+                    ).join('');
+            };
+        }
+
+        function excluirServico(id) {
+            if (!confirm('Deseja excluir este serviço?')) return;
+
+            const transaction = db.transaction(['servicos'], 'readwrite');
+            const store = transaction.objectStore('servicos');
+            store.delete(id);
+
+            transaction.oncomplete = () => carregarServicos();
+        }
+
+        // Funções de Atendimentos
+        function registrarAtendimento() {
+            const cliente = document.getElementById('cliente-nome').value;
+            const servicosSelecionados = document.querySelectorAll('#servicos-atendimento .servico-item');
+            const valorCobrado = parseFloat(document.getElementById('valor-cobrado').value);
+
+            if (!cliente || servicosSelecionados.length === 0 || !valorCobrado) {
+                alert('Preencha todos os campos e adicione pelo menos um serviço!');
+                return;
+            }
+
+            const servicosIds = [];
+            servicosSelecionados.forEach(item => {
+                const servicoId = parseInt(item.querySelector('select').value);
+                if (servicoId) servicosIds.push(servicoId);
+            });
+
+            if (servicosIds.length === 0) {
+                alert('Selecione pelo menos um serviço válido!');
+                return;
+            }
+
+            const transactionServicos = db.transaction(['servicos'], 'readonly');
+            const storeServicos = transactionServicos.objectStore('servicos');
+
+            let servicosDetalhes = [];
+            let custoTotal = 0;
+            let processados = 0;
+
+            servicosIds.forEach(servicoId => {
+                const request = storeServicos.get(servicoId);
+                request.onsuccess = () => {
+                    const servico = request.result;
+                    servicosDetalhes.push({
+                        nome: servico.nome,
+                        custo: servico.custoTotal
+                    });
+                    custoTotal += servico.custoTotal;
+                    processados++;
+
+                    if (processados === servicosIds.length) {
+                        const data = new Date().toLocaleString('pt-BR');
+                        const transaction = db.transaction(['atendimentos'], 'readwrite');
+                        const store = transaction.objectStore('atendimentos');
+
+                        store.add({
+                            cliente,
+                            servicos: servicosDetalhes,
+                            custoServico: custoTotal,
+                            valorCobrado,
+                            lucro: valorCobrado - custoTotal,
+                            data
+                        });
+
+                        transaction.oncomplete = () => {
+                            document.getElementById('cliente-nome').value = '';
+                            document.getElementById('servicos-atendimento').innerHTML = '';
+                            document.getElementById('valor-cobrado').value = '';
+                            document.getElementById('custo-total-atendimento').textContent = 'Custo Total: R$ 0,00';
+                            carregarAtendimentos();
+                        };
+                    }
+                };
+            });
+        }
+
+        function adicionarServicoAtendimento() {
+            const transaction = db.transaction(['servicos'], 'readonly');
+            const store = transaction.objectStore('servicos');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const servicos = request.result;
+                const container = document.getElementById('servicos-atendimento');
+                const div = document.createElement('div');
+                div.className = 'servico-item';
+                div.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px;';
+
+                const select = document.createElement('select');
+                select.style.flex = '1';
+                select.innerHTML = '<option value="">Selecione um serviço</option>' +
+                    servicos.map(s =>
+                        `<option value="${s.id}">${s.nome} - R$ ${s.custoTotal.toFixed(2)}</option>`
+                    ).join('');
+                select.onchange = calcularCustoAtendimento;
+
+                const btnRemover = document.createElement('button');
+                btnRemover.textContent = 'Remover';
+                btnRemover.className = 'btn-danger';
+                btnRemover.onclick = () => {
+                    div.remove();
+                    calcularCustoAtendimento();
+                };
+
+                div.appendChild(select);
+                div.appendChild(btnRemover);
+                container.appendChild(div);
+            };
+        }
+
+        function calcularCustoAtendimento() {
+            const items = document.querySelectorAll('#servicos-atendimento .servico-item');
+            let total = 0;
+
+            const transactionServicos = db.transaction(['servicos'], 'readonly');
+            const storeServicos = transactionServicos.objectStore('servicos');
+
+            let processados = 0;
+
+            items.forEach(item => {
+                const select = item.querySelector('select');
+                const servicoId = parseInt(select.value);
+
+                if (servicoId) {
+                    const request = storeServicos.get(servicoId);
+                    request.onsuccess = () => {
+                        const servico = request.result;
+                        if (servico) total += servico.custoTotal;
+                        processados++;
+                        if (processados === items.length) {
+                            document.getElementById('custo-total-atendimento').textContent =
+                                `Custo Total: R$ ${total.toFixed(2)}`;
+                        }
+                    };
+                } else {
+                    processados++;
+                }
+            });
+
+            if (items.length === 0) {
+                document.getElementById('custo-total-atendimento').textContent = 'Custo Total: R$ 0,00';
+            }
+        }
+
+        function carregarAtendimentos() {
+            const transaction = db.transaction(['atendimentos'], 'readonly');
+            const store = transaction.objectStore('atendimentos');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const atendimentos = request.result;
+                const lista = document.getElementById('lista-atendimentos');
+
+                if (atendimentos.length === 0) {
+                    lista.innerHTML = '<div class="empty-state">Nenhum atendimento registrado</div>';
+                    return;
+                }
+
+                lista.innerHTML = atendimentos.reverse().map(a => `
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">${a.cliente}</div>
+            <button class="btn btn-danger" onclick="excluirAtendimento(${a.id})">Excluir</button>
+        </div>
+        <div class="card-info">Serviços:</div>
+        ${a.servicos ? a.servicos.map(s => `
+            <div style="padding-left: 15px;">• ${s.nome} - R$ ${s.custo.toFixed(2)}</div>
+        `).join('') : `<div style="padding-left: 15px;">• ${a.servico} - R$ ${a.custoServico.toFixed(2)}</div>`}
+        <div class="card-info">Data: ${a.data}</div>
+        <div class="card-info">Custo Total: R$ ${a.custoServico.toFixed(2)}</div>
+        <div class="card-info">Cobrado: R$ ${a.valorCobrado.toFixed(2)}</div>
+        <div class="card-info" style="color: ${a.lucro >= 0 ? 'green' : 'red'}; font-weight: bold;">
+            Lucro: R$ ${a.lucro.toFixed(2)}
+        </div>
+    </div>
+`).join('');
+            };
+        }
+
+        function excluirAtendimento(id) {
+            if (!confirm('Deseja excluir este atendimento?')) return;
+
+            const transaction = db.transaction(['atendimentos'], 'readwrite');
+            const store = transaction.objectStore('atendimentos');
+            store.delete(id);
+
+            transaction.oncomplete = () => carregarAtendimentos();
+        }
+
+        // Navegação entre abas
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Carregar todos os dados
+        function carregarDados() {
+            carregarProdutos();
+            carregarServicos();
+            carregarAtendimentos();
+        }
+
+        //funçoes para importar e exportar
+        // Exportar dados
+function exportarDados() {
+    const transaction = db.transaction(['produtos', 'servicos', 'atendimentos'], 'readonly');
+    
+    const produtos = transaction.objectStore('produtos').getAll();
+    const servicos = transaction.objectStore('servicos').getAll();
+    const atendimentos = transaction.objectStore('atendimentos').getAll();
+
+    Promise.all([
+        new Promise(resolve => produtos.onsuccess = () => resolve(produtos.result)),
+        new Promise(resolve => servicos.onsuccess = () => resolve(servicos.result)),
+        new Promise(resolve => atendimentos.onsuccess = () => resolve(atendimentos.result))
+    ]).then(([produtosData, servicosData, atendimentosData]) => {
+        const dados = {
+            produtos: produtosData,
+            servicos: servicosData,
+            atendimentos: atendimentosData,
+            dataExportacao: new Date().toISOString()
+        };
+
+        const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup-servicos-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        alert('Dados exportados com sucesso!');
+    });
+}
+
+// Importar dados
+function importarDados() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const dados = JSON.parse(event.target.result);
+                
+                if (!dados.produtos || !dados.servicos || !dados.atendimentos) {
+                    alert('Arquivo inválido!');
+                    return;
+                }
+
+                if (!confirm('Isso irá SUBSTITUIR todos os dados atuais. Deseja continuar?')) {
+                    return;
+                }
+
+                const transaction = db.transaction(['produtos', 'servicos', 'atendimentos'], 'readwrite');
+                
+                // Limpar dados existentes
+                transaction.objectStore('produtos').clear();
+                transaction.objectStore('servicos').clear();
+                transaction.objectStore('atendimentos').clear();
+
+                // Adicionar novos dados
+                dados.produtos.forEach(p => {
+                    const { id, ...produtoSemId } = p;
+                    transaction.objectStore('produtos').add(produtoSemId);
+                });
+
+                dados.servicos.forEach(s => {
+                    const { id, ...servicoSemId } = s;
+                    transaction.objectStore('servicos').add(servicoSemId);
+                });
+
+                dados.atendimentos.forEach(a => {
+                    const { id, ...atendimentoSemId } = a;
+                    transaction.objectStore('atendimentos').add(atendimentoSemId);
+                });
+
+                transaction.oncomplete = () => {
+                    alert('Dados importados com sucesso!');
+                    carregarDados();
+                };
+
+                transaction.onerror = () => {
+                    alert('Erro ao importar dados!');
+                };
+
+            } catch (error) {
+                alert('Erro ao ler arquivo: ' + error.message);
+            }
+        };
+        reader.readAsText(file);
+    };
+    
+    input.click();
+}
+
+        // Inicializar
+        initDB();
+    </script>
+</body>
+
+</html>
